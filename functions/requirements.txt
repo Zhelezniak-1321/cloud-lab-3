@@ -1,0 +1,2 @@
+azure-functions==1.21.3
+psycopg[binary]==3.2.3

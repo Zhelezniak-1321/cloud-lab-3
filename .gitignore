@@ -1,0 +1,11 @@
+# секрети і стан Terraform (там паролі та ключі)
+*.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+.env
+
+# артефакти збірки
+functionapp.zip
+__pycache__/
+*.pyc
