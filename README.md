@@ -18,7 +18,7 @@
 ## Публічна адреса приймача
 
 ```
-https://<function_app_name>.azurewebsites.net/ingest
+https://iotlab-func-isez3.azurewebsites.net/ingest
 ```
 
 Адреса працює, доки ресурси не видалені; поточну показує `terraform output ingest_url`.

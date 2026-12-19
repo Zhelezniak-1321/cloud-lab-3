@@ -17,8 +17,9 @@ import random
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
+import http.client
+import urllib.parse
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -38,7 +39,7 @@ SENSORS = [
 stats_lock = threading.Lock()
 stats = {s[0]: {"sent": 0, "errors": 0} for s in SENSORS}
 stop = threading.Event()
-pool = ThreadPoolExecutor(max_workers=32)  # запити не блокують цикл датчика
+pool = ThreadPoolExecutor(max_workers=64)  # запити не блокують цикл датчика
 
 
 def interval_ms(env, default):
@@ -48,21 +49,37 @@ def interval_ms(env, default):
     return value
 
 
+TARGET = urllib.parse.urlsplit(TARGET_URL)
+local = threading.local()
+
+
+def _connection():
+    # кожен робочий потік тримає одне постійне з'єднання (keep-alive), а не відкриває TLS на кожен запит
+    if getattr(local, "conn", None) is None:
+        cls = http.client.HTTPSConnection if TARGET.scheme == "https" else http.client.HTTPConnection
+        local.conn = cls(TARGET.netloc, timeout=15)
+    return local.conn
+
+
 def send(sensor_id, body):
-    req = urllib.request.Request(
-        TARGET_URL,
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "x-api-key": API_KEY},
-        method="POST",
-    )
     ok = False
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+    payload = json.dumps(body).encode()
+    headers = {"Content-Type": "application/json", "x-api-key": API_KEY}
+    for attempt in (1, 2):  # один повтор, якщо сервер закрив keep-alive з'єднання
+        conn = _connection()
+        try:
+            conn.request("POST", TARGET.path or "/", body=payload, headers=headers)
+            resp = conn.getresponse()
+            text = resp.read()
             ok = resp.status == 202
-    except urllib.error.HTTPError as e:
-        print(f"[{sensor_id}] HTTP {e.code}: {e.read()[:120]!r}", flush=True)
-    except Exception as e:  # мережа, тайм-аут
-        print(f"[{sensor_id}] {type(e).__name__}: {e}", flush=True)
+            if not ok:
+                print(f"[{sensor_id}] HTTP {resp.status}: {text[:120]!r}", flush=True)
+            break
+        except (http.client.HTTPException, OSError) as e:
+            conn.close()
+            local.conn = None
+            if attempt == 2:
+                print(f"[{sensor_id}] {type(e).__name__}: {e}", flush=True)
     with stats_lock:
         stats[sensor_id]["sent" if ok else "errors"] += 1
 
@@ -116,7 +133,7 @@ def main():
                 stop.set()
     except KeyboardInterrupt:
         stop.set()
-    pool.shutdown(wait=True)
+    pool.shutdown(wait=True, cancel_futures=True)  # не досилати хвіст черги після зупинки
     report(final=True)
 
 

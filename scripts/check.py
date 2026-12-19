@@ -9,6 +9,7 @@
 import json
 import os
 import urllib.request
+from datetime import datetime
 
 base = os.environ["BASE_URL"].rstrip("/")
 key = os.environ["API_KEY"]
@@ -17,7 +18,7 @@ for sensor in ("temp-01", "hum-01", "light-01"):
     req = urllib.request.Request(f"{base}/sensors/{sensor}/history?limit=1000", headers={"x-api-key": key})
     with urllib.request.urlopen(req, timeout=60) as resp:
         rows = json.load(resp)
-    stamps = [r["measured_at"] for r in rows]
+    stamps = [datetime.fromisoformat(r["measured_at"].replace("Z", "+00:00")) for r in rows]
     anomalies = [r for r in rows if r["status"] == "anomaly"]
     unique = len({r["message_id"] for r in rows})
     print(f"{sensor}: {len(rows)} записів, {len(anomalies)} аномалій, унікальних message_id {unique}, "

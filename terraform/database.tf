@@ -10,7 +10,7 @@ resource "azurerm_postgresql_flexible_server" "main" {
   resource_group_name = azurerm_resource_group.main.name
 
   version                = "16"
-  sku_name               = "B_Standard_B1ms"
+  sku_name               = var.db_sku
   storage_mb             = 32768
   backup_retention_days  = 7
   administrator_login    = "iotadmin"

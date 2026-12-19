@@ -28,7 +28,7 @@ flowchart LR
 | Черга | Service Bus (Basic), `measurements` | розв'язує приймання й обробку, повторює доставку, має dead-letter |
 | `process_measurement` | Azure Functions, тригер Service Bus | діапазони, відхилення, додаткова дія за типом, ідемпотентний запис |
 | `history` | Azure Functions, HTTP-тригер | `GET /sensors/{sensor_id}/history` |
-| База даних | PostgreSQL Flexible Server 16, B1ms | таблиця `measurements` і складений індекс |
+| База даних | PostgreSQL Flexible Server 16 (`db_sku`: B1ms або D2ds_v4) | таблиця `measurements` і складений індекс |
 | Журнали | Application Insights, Log Analytics | логи й метрики функцій |
 | Код функцій | Storage Account (контейнер `function-code`) | звідси Flex Consumption завантажує пакет |
 

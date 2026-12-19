@@ -38,3 +38,9 @@ variable "db_location" {
   default     = "spaincentral"
   description = "Регіон для PostgreSQL (у Spain Central бракувало потужностей для B1ms; підписка дозволяє лише кілька регіонів; підписка дозволяє лише кілька регіонів; підписка дозволяє лише кілька регіонів)"
 }
+
+variable "db_sku" {
+  type        = string
+  default     = "B_Standard_B1ms"
+  description = "Клас сервера PostgreSQL; B1ms найдешевший, GP_Standard_D2ds_v4 - якщо в регіоні бракує потужностей для B1ms"
+}

@@ -99,5 +99,5 @@ def history(sensor_id, start, end, limit):
     rows = _run(sql, params).fetchall()
     for r in rows:
         r["message_id"] = str(r["message_id"])
-        r["measured_at"] = r["measured_at"].isoformat().replace("+00:00", "Z")
+        r["measured_at"] = r["measured_at"].isoformat(timespec="milliseconds").replace("+00:00", "Z")
     return rows
